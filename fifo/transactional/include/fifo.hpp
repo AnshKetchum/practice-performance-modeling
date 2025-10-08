@@ -40,7 +40,7 @@ class FifoQueue : sc_module {
         inline int total_size()  { return this->queue_size; }
         inline int size() { return this->current_queue_size; }
 
-        void sender_b_transport(tlm::tlm_generic_payload& trans, sc_time& delay) {
+        void receiver_b_transport(tlm::tlm_generic_payload& trans, sc_time& delay) {
             // Gather data to enqueue
 
             if(this->current_queue_size >= this->queue_size) {
@@ -60,7 +60,7 @@ class FifoQueue : sc_module {
             trans.set_response_status(tlm::TLM_OK_RESPONSE);
         }
 
-        void receiver_b_transport(tlm::tlm_generic_payload& trans, sc_time& delay) {
+        void sender_b_transport(tlm::tlm_generic_payload& trans, sc_time& delay) {
 
             if(current_queue_size == 0) {
                 trans.set_response_status(tlm::TLM_ADDRESS_ERROR_RESPONSE);
