@@ -1,1 +1,0 @@
-g++ main.cpp -Iinclude -o fifo-test -fsanitize=address -g
