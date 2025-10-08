@@ -1,0 +1,1 @@
+g++ main.cpp -Iinclude -o direct-mapped-cache-test -fsanitize=address -g
