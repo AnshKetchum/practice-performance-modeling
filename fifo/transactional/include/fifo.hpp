@@ -11,17 +11,18 @@ using namespace std;
 
 using data_type = unsigned char*;
 
+template <class T>
 class FifoQueue : sc_module {
     public: 
         int queue_size; 
         int current_queue_size;
-        std::vector<data_type> data; // Data to transfer
+        std::vector<T> data; // Data to transfer
 
         // Receive transactions from the user (enqueue op)
-        tlm_utils::simple_target_socket<FifoQueue> receiver_socket;
+        tlm_utils::simple_target_socket<FifoQueue<T>> receiver_socket;
 
         // Send data to the user (dequeue op)
-        tlm_utils::simple_target_socket<FifoQueue> sender_socket;
+        tlm_utils::simple_target_socket<FifoQueue<T>> sender_socket;
 
         // Constructor with parameter
         FifoQueue(sc_module_name name, int q_size = 16)
@@ -31,8 +32,10 @@ class FifoQueue : sc_module {
             receiver_socket("receiver_socket"),
             sender_socket("sender_socket") 
         {
-            data.resize(queue_size);
+            static_assert(std::is_trivially_copyable<T>::value,
+                "FifoQueue<T> requires trivially copyable data types.");
 
+            data.resize(queue_size);
             receiver_socket.register_b_transport(this, &FifoQueue::receiver_b_transport);
             sender_socket.register_b_transport(this, &FifoQueue::sender_b_transport);
         }
@@ -49,11 +52,11 @@ class FifoQueue : sc_module {
             }
 
             // Make a copy of the data
-            unsigned char val = *(trans.get_data_ptr());
-            data[current_queue_size] = new unsigned char(val);
-            current_queue_size += 1;
+            T* payload_data = reinterpret_cast<T*>(trans.get_data_ptr());
+            data[current_queue_size] = *payload_data;
+            current_queue_size++;
 
-            std::cout << "[TLM Fifo Queue] Enqueueing: " << (int)val << " at " << sc_time_stamp() << std::endl;
+            std::cout << "[TLM Fifo Queue] Enqueueing: " << *payload_data << " at " << sc_time_stamp() << std::endl;
 
             // Complete transaction
             delay += sc_time(10, SC_NS); // Model latency
@@ -69,16 +72,16 @@ class FifoQueue : sc_module {
 
 
             // Gather data to enqueue
-            unsigned char* data_to_dequeue = data[current_queue_size - 1];
+            T data_to_dequeue = data[current_queue_size - 1];
             current_queue_size -= 1;
 
             // Update transaction payload
-            unsigned char* transaction_data = trans.get_data_ptr();
-            *transaction_data = *data_to_dequeue;
+            T* out_ptr = reinterpret_cast<T*>(trans.get_data_ptr());
+            *out_ptr = data_to_dequeue;
 
-            std::cout << "[TLM Fifo Queue] Dequeued: " << (int)(*data_to_dequeue) << " at " << sc_time_stamp() << std::endl;
 
-            delete data_to_dequeue;
+            std::cout << "[TLM Fifo Queue] Dequeued: " << data_to_dequeue  << " at " << sc_time_stamp() << std::endl;
+
             // Complete transaction
             delay += sc_time(10, SC_NS); // Model latency
             trans.set_response_status(tlm::TLM_OK_RESPONSE);

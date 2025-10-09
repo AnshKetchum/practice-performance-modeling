@@ -58,7 +58,7 @@ struct FifoTest : sc_module {
 
 // ------------------ Top-level ------------------
 int sc_main(int argc, char* argv[]) {
-    FifoQueue fifo("fifo", 16);
+    FifoQueue<int> fifo("fifo", 16);
     FifoTest test("test");
 
     // Bind sockets
